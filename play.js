@@ -1,5 +1,7 @@
 const intro = document.querySelector("#intro");
-const start = document.querySelector("#start");
+const choices = document.querySelectorAll("button[data-swf]");
+const mode = document.querySelector("#mode");
+let selectedChoice;
 const status = document.querySelector("#status");
 const game = document.querySelector("#game");
 const stage = document.querySelector("#stage");
@@ -12,14 +14,17 @@ function showGame(visible) {
   document.body.classList.toggle("playing", visible);
 }
 
-start.addEventListener("click", async () => {
+async function startGame(event) {
+  selectedChoice = event.currentTarget;
+  const { swf } = selectedChoice.dataset;
+  mode.textContent = selectedChoice.textContent;
   if (location.protocol === "file:") {
     status.hidden = false;
     status.textContent = "請關閉此頁，在解壓後的資料夾開啟 start-local.bat，或使用 GitHub Pages 的試玩網址。";
     return;
   }
 
-  start.disabled = true;
+  choices.forEach(button => { button.disabled = true; });
   status.hidden = false;
   status.textContent = "正在載入遊戲…";
   try {
@@ -30,7 +35,7 @@ start.addEventListener("click", async () => {
     showGame(true);
     back.disabled = true;
     await player.ruffle().load({
-      url: "./cockbladeV3.swf",
+      url: "./" + swf,
       autoplay: "on",
       letterbox: "on",
       allowScriptAccess: false
@@ -42,12 +47,15 @@ start.addEventListener("click", async () => {
     console.error(error);
     stage.replaceChildren();
     showGame(false);
-    status.textContent = "遊戲載入失敗。請確認 cockbladeV3.swf 與 index.html 放在同一層。";
+    status.textContent = `遊戲載入失敗。請確認 ${swf} 與 index.html 放在同一層。`;
+    selectedChoice.focus();
   } finally {
     back.disabled = false;
-    start.disabled = false;
+    choices.forEach(button => { button.disabled = false; });
   }
-});
+}
+
+choices.forEach(button => button.addEventListener("click", startGame));
 
 spin.addEventListener("click", () => {
   const player = stage.firstElementChild;
@@ -62,5 +70,5 @@ back.addEventListener("click", () => {
   spin.disabled = true;
   stage.replaceChildren();
   showGame(false);
-  start.focus();
+  selectedChoice.focus();
 });
